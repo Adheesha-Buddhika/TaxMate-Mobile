@@ -17,6 +17,9 @@ class AuthService {
   // Real backend authentication
   static const bool useMockWhileDbIsPending = false;
 
+  // Store the access token for authenticated API requests.
+  static String? accessToken;
+
   Future<UserModel> login({
     required String email,
     required String password,
@@ -59,10 +62,9 @@ class AuthService {
           .timeout(const Duration(seconds: 15));
 
       // Decode backend response
-      final Map<String, dynamic> responseData =
-          response.body.isNotEmpty
-              ? jsonDecode(response.body) as Map<String, dynamic>
-              : <String, dynamic>{};
+      final Map<String, dynamic> responseData = response.body.isNotEmpty
+          ? jsonDecode(response.body) as Map<String, dynamic>
+          : <String, dynamic>{};
 
       // Successful login
       if (response.statusCode == 200) {
@@ -74,7 +76,7 @@ class AuthService {
           );
         }
 
-        // Extract user information from the correct location
+        // Extract user information
         final userJson = data['user'];
 
         if (userJson is! Map<String, dynamic>) {
@@ -83,15 +85,16 @@ class AuthService {
           );
         }
 
-        // Validate access token
-        final accessToken = data['access_token'];
+        // Validate and store access token
+        final receivedToken = data['access_token'];
 
-        if (accessToken == null ||
-            accessToken.toString().isEmpty) {
+        if (receivedToken == null || receivedToken.toString().isEmpty) {
           throw AuthException(
             'Authentication token was not received.',
           );
         }
+
+        accessToken = receivedToken.toString();
 
         // Convert JSON into Flutter UserModel
         return UserModel.fromJson(userJson);
@@ -113,8 +116,7 @@ class AuthService {
         'Could not connect to the TaxMate server.',
       );
     } catch (error) {
-      if (error is Exception &&
-          error.toString().contains('TimeoutException')) {
+      if (error.toString().contains('TimeoutException')) {
         throw AuthException(
           'Server connection timed out. Please try again.',
         );
@@ -133,8 +135,7 @@ class AuthService {
 
     if (trimmedEmail.isEmpty ||
         trimmedEmail.length > 255 ||
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-            .hasMatch(trimmedEmail)) {
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmedEmail)) {
       throw AuthException('Please enter a valid email address.');
     }
 
@@ -155,13 +156,11 @@ class AuthService {
           )
           .timeout(const Duration(seconds: 15));
 
-      final Map<String, dynamic> responseData =
-          response.body.isNotEmpty
-              ? jsonDecode(response.body) as Map<String, dynamic>
-              : <String, dynamic>{};
+      final Map<String, dynamic> responseData = response.body.isNotEmpty
+          ? jsonDecode(response.body) as Map<String, dynamic>
+          : <String, dynamic>{};
 
-      if (response.statusCode == 200 ||
-          response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         return;
       }
 
@@ -220,13 +219,11 @@ class AuthService {
           )
           .timeout(const Duration(seconds: 15));
 
-      final Map<String, dynamic> responseData =
-          response.body.isNotEmpty
-              ? jsonDecode(response.body) as Map<String, dynamic>
-              : <String, dynamic>{};
+      final Map<String, dynamic> responseData = response.body.isNotEmpty
+          ? jsonDecode(response.body) as Map<String, dynamic>
+          : <String, dynamic>{};
 
-      if (response.statusCode == 200 ||
-          response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         return;
       }
 
@@ -251,5 +248,10 @@ class AuthService {
         'Could not reach server. Check your connection.',
       );
     }
+  }
+
+  // Clear the token when the user logs out.
+  void logout() {
+    accessToken = null;
   }
 }

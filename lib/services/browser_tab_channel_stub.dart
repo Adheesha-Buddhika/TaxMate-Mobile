@@ -1,4 +1,3 @@
-
 class BrowserTabChannel {
   Stream<String> get tokens => const Stream<String>.empty();
 

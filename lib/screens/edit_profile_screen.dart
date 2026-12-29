@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
@@ -12,8 +11,7 @@ class EditProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<EditProfileScreen> createState() =>
-      _EditProfileScreenState();
+  State<EditProfileScreen> createState() => _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
@@ -30,23 +28,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void initState() {
     super.initState();
 
-    _nameController =
-        TextEditingController(text: widget.profile.fullName);
+    _nameController = TextEditingController(text: widget.profile.fullName);
 
-    _nicController =
-        TextEditingController(text: widget.profile.nicNumber);
+    _nicController = TextEditingController(text: widget.profile.nicNumber);
 
-    _tinController =
-        TextEditingController(text: widget.profile.tin);
+    _tinController = TextEditingController(text: widget.profile.tin);
 
-    _emailController =
-        TextEditingController(text: widget.profile.email);
+    _emailController = TextEditingController(text: widget.profile.email);
 
-    _phoneController =
-        TextEditingController(text: widget.profile.phone);
+    _phoneController = TextEditingController(text: widget.profile.phone);
 
-    _addressController =
-        TextEditingController(text: widget.profile.address);
+    _addressController = TextEditingController(text: widget.profile.address);
   }
 
   @override
@@ -285,9 +277,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
-
           const SizedBox(height: 6),
-
           TextFormField(
             controller: controller,
             keyboardType: keyboardType,
@@ -297,15 +287,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hintText: hint,
               suffixIcon: suffixIcon,
               filled: readOnly,
-              fillColor: readOnly
-                  ? AppColors.softSurfaceGray
-                  : null,
+              fillColor: readOnly ? AppColors.softSurfaceGray : null,
             ),
             validator: requiredField
-                ? (val) =>
-                    (val == null || val.trim().isEmpty)
-                        ? 'Please enter $label'
-                        : null
+                ? (val) => (val == null || val.trim().isEmpty)
+                    ? 'Please enter $label'
+                    : null
                 : null,
           ),
         ],

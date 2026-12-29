@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -22,13 +21,11 @@ ThemeData buildTaxMateTheme() {
   return ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.white,
-
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primaryBlue,
       primary: AppColors.primaryBlue,
       surface: AppColors.white,
     ),
-
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.white,
@@ -69,7 +66,6 @@ ThemeData buildTaxMateTheme() {
         ),
       ),
     ),
-
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.primaryBlue,
@@ -84,7 +80,6 @@ ThemeData buildTaxMateTheme() {
         ),
       ),
     ),
-
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primaryBlue,

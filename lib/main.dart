@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,8 +36,7 @@ class TaxMateApp extends StatefulWidget {
 }
 
 class _TaxMateAppState extends State<TaxMateApp> {
-  final GlobalKey<NavigatorState> _navigatorKey =
-      GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   late final BrowserTabChannel _channel;
   StreamSubscription<String>? _tokenSubscription;
@@ -86,9 +84,7 @@ class _TaxMateAppState extends State<TaxMateApp> {
       title: 'TaxMate',
       debugShowCheckedModeBanner: false,
       theme: buildTaxMateTheme(),
-      home: _isHandoffTab
-          ? const ResetLinkSentScreen()
-          : const LoginScreen(),
+      home: _isHandoffTab ? const ResetLinkSentScreen() : const LoginScreen(),
     );
   }
 }
