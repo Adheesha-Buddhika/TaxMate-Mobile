@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -8,12 +7,10 @@ class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState
-    extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _authService = AuthService();
@@ -95,9 +92,7 @@ class _ForgotPasswordScreenState
                   ],
                 ),
               ),
-
               const SizedBox(height: 36),
-
               const Text(
                 'Forgot password?',
                 style: TextStyle(
@@ -106,9 +101,7 @@ class _ForgotPasswordScreenState
                   fontWeight: FontWeight.w800,
                 ),
               ),
-
               const SizedBox(height: 10),
-
               const Text(
                 'Enter your registered email address. '
                 'We will send you instructions to reset your password.',
@@ -118,9 +111,7 @@ class _ForgotPasswordScreenState
                   height: 1.5,
                 ),
               ),
-
               const SizedBox(height: 30),
-
               if (!_requestSent) ...[
                 Form(
                   key: _formKey,
@@ -135,9 +126,7 @@ class _ForgotPasswordScreenState
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-
                       const SizedBox(height: 8),
-
                       TextFormField(
                         controller: _emailController,
                         enabled: !_isLoading,
@@ -162,37 +151,28 @@ class _ForgotPasswordScreenState
                           return null;
                         },
                       ),
-
                       const SizedBox(height: 16),
-
                       if (_errorMessage != null)
                         Text(
                           _errorMessage!,
                           style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme.error,
+                            color: Theme.of(context).colorScheme.error,
                             fontSize: 13,
                           ),
                         ),
-
                       const SizedBox(height: 12),
-
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: _isLoading
-                              ? null
-                              : _handleForgotPassword,
+                          onPressed: _isLoading ? null : _handleForgotPassword,
                           style: FilledButton.styleFrom(
-                            backgroundColor:
-                                const Color(0xFF2563EB),
+                            backgroundColor: const Color(0xFF2563EB),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               vertical: 15,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: _isLoading
@@ -222,9 +202,7 @@ class _ForgotPasswordScreenState
                   size: 65,
                   color: Color(0xFF2563EB),
                 ),
-
                 const SizedBox(height: 20),
-
                 const Text(
                   'Check your inbox',
                   style: TextStyle(
@@ -233,9 +211,7 @@ class _ForgotPasswordScreenState
                     color: AppColors.darkText,
                   ),
                 ),
-
                 const SizedBox(height: 12),
-
                 const Text(
                   'If your account exists, check your inbox '
                   'for reset instructions.',
@@ -246,14 +222,10 @@ class _ForgotPasswordScreenState
                   ),
                 ),
               ],
-
               const SizedBox(height: 24),
-
               Center(
                 child: TextButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => Navigator.pop(context),
+                  onPressed: _isLoading ? null : () => Navigator.pop(context),
                   child: const Text(
                     'Back to log in',
                     style: TextStyle(
@@ -263,9 +235,7 @@ class _ForgotPasswordScreenState
                   ),
                 ),
               ),
-
               const SizedBox(height: 30),
-
               const PrivacyBanner(),
             ],
           ),

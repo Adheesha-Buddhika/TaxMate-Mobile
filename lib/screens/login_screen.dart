@@ -1,10 +1,8 @@
-
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/privacy_banner.dart';
 import 'home_screen.dart';
-import 'set_new_password_screen.dart';
 import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -60,13 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _openResetPassword() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const ForgotPasswordScreen(),
-    ),
-  );
-}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ForgotPasswordScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,8 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   enabled: !_isLoading,
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) =>
-                      _isLoading ? null : _handleLogin(),
+                  onFieldSubmitted: (_) => _isLoading ? null : _handleLogin(),
                   decoration: InputDecoration(
                     hintText: 'Enter your password',
                     suffixIcon: IconButton(

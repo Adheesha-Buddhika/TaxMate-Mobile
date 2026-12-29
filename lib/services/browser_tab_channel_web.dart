@@ -1,11 +1,9 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
 
 class BrowserTabChannel {
-  static const String _storageKey =
-      'taxmate_password_reset_handoff';
+  static const String _storageKey = 'taxmate_password_reset_handoff';
 
   final StreamController<String> _controller =
       StreamController<String>.broadcast();

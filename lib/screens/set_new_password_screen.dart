@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -15,12 +14,10 @@ class SetNewPasswordScreen extends StatefulWidget {
   });
 
   @override
-  State<SetNewPasswordScreen> createState() =>
-      _SetNewPasswordScreenState();
+  State<SetNewPasswordScreen> createState() => _SetNewPasswordScreenState();
 }
 
-class _SetNewPasswordScreenState
-    extends State<SetNewPasswordScreen> {
+class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -64,8 +61,7 @@ class _SetNewPasswordScreenState
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Continue'),
             ),
           ],
@@ -143,9 +139,7 @@ class _SetNewPasswordScreenState
                     ],
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
                 const Text(
                   'Set new password',
                   style: TextStyle(
@@ -154,9 +148,7 @@ class _SetNewPasswordScreenState
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 const Text(
                   'Create a new password to securely access your TaxMate account.',
                   style: TextStyle(
@@ -165,9 +157,7 @@ class _SetNewPasswordScreenState
                     height: 1.4,
                   ),
                 ),
-
                 const SizedBox(height: 28),
-
                 const Text(
                   'New password',
                   style: TextStyle(
@@ -176,9 +166,7 @@ class _SetNewPasswordScreenState
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 TextFormField(
                   controller: _newPasswordController,
                   obscureText: _obscureNew,
@@ -205,9 +193,7 @@ class _SetNewPasswordScreenState
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 6),
-
                 const Text(
                   'Use at least 8 characters.',
                   style: TextStyle(
@@ -215,9 +201,7 @@ class _SetNewPasswordScreenState
                     fontSize: 12.5,
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 const Text(
                   'Confirm password',
                   style: TextStyle(
@@ -226,15 +210,12 @@ class _SetNewPasswordScreenState
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 TextFormField(
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirm,
                   textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) =>
-                      _handleResetPassword(),
+                  onFieldSubmitted: (_) => _handleResetPassword(),
                   decoration: InputDecoration(
                     hintText: 'Re-enter your new password',
                     suffixIcon: IconButton(
@@ -257,15 +238,11 @@ class _SetNewPasswordScreenState
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 24),
-
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: _isLoading
-                        ? null
-                        : _handleResetPassword,
+                    onPressed: _isLoading ? null : _handleResetPassword,
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF2563EB),
                       foregroundColor: Colors.white,
@@ -288,19 +265,15 @@ class _SetNewPasswordScreenState
                         : const Text('Reset password'),
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 Center(
                   child: TextButton(
                     onPressed: _isLoading
                         ? null
                         : () {
-                            Navigator.of(context)
-                                .pushAndRemoveUntil(
+                            Navigator.of(context).pushAndRemoveUntil(
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    const LoginScreen(),
+                                builder: (_) => const LoginScreen(),
                               ),
                               (route) => false,
                             );
@@ -314,13 +287,9 @@ class _SetNewPasswordScreenState
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
                 const PrivacyBanner(),
-
                 const SizedBox(height: 24),
-
                 const Center(
                   child: Text(
                     'Need help resetting your password? Contact support',

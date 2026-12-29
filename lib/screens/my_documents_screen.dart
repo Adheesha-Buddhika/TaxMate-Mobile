@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tax_document.dart';
+import '../services/document_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/document_tile.dart';
 
@@ -10,7 +10,7 @@ import 'choose_document_screen.dart';
 class MyDocumentsScreen extends StatefulWidget {
   final List<TaxDocument> documents;
   final ValueChanged<TaxDocument> onDocumentAdded;
-  final ValueChanged<TaxDocument> onDocumentDeleted;
+  final Future<bool> Function(TaxDocument) onDocumentDeleted;
   final VoidCallback onNavigateToDashboard;
 
   const MyDocumentsScreen({
@@ -22,41 +22,75 @@ class MyDocumentsScreen extends StatefulWidget {
   });
 
   @override
-  State<MyDocumentsScreen> createState() =>
-      _MyDocumentsScreenState();
+  State<MyDocumentsScreen> createState() => _MyDocumentsScreenState();
 }
 
 class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
   String _selectedFilter = 'All';
 
+  List<TaxDocument> _documents = [];
+
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDocuments();
+  }
+
+  // Load documents from the backend.
+  Future<void> _loadDocuments() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final documents = await DocumentService.getDocuments();
+
+      if (!mounted) return;
+
+      setState(() {
+        _documents = documents;
+        _isLoading = false;
+      });
+
+      // Synchronize uploaded documents with HomeScreen.
+      for (final doc in documents) {
+        widget.onDocumentAdded(doc);
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  // Open document upload screen.
   Future<void> _openChooseFile() async {
-    final result = await Navigator.push<Map<String, dynamic>>(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => const ChooseDocumentScreen(
-          defaultCategory: 'Employment',
+          defaultCategory: 'Income proof',
           defaultTaxYear: '2025/2026',
           returnDestinationTab: 1,
-          pickOnlyMode: true,
+          pickOnlyMode: false,
         ),
       ),
     );
 
-    if (!mounted || result == null) return;
+    if (!mounted) return;
 
-    final document = result['document'] as TaxDocument?;
-
-    if (document != null) {
-      widget.onDocumentAdded(document);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Document added successfully.'),
-        ),
-      );
-    }
+    // Refresh the document list after returning from upload.
+    await _loadDocuments();
   }
 
+  // Show document details.
   void _showDocumentDetails(TaxDocument doc) {
     showDialog<void>(
       context: context,
@@ -116,22 +150,22 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
     );
   }
 
+  // Filter documents by file type.
   List<TaxDocument> get _filteredDocuments {
     if (_selectedFilter == 'All') {
-      return widget.documents;
+      return _documents;
     }
 
     if (_selectedFilter == 'PDF') {
-      return widget.documents
+      return _documents
           .where((doc) => doc.fileType == DocFileType.pdf)
           .toList();
     }
 
-    return widget.documents
-        .where((doc) => doc.fileType == DocFileType.img)
-        .toList();
+    return _documents.where((doc) => doc.fileType == DocFileType.img).toList();
   }
 
+  // Filter buttons.
   Widget _buildFilterButton(String filter) {
     final selected = _selectedFilter == filter;
 
@@ -145,23 +179,17 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFF2563EB)
-                : AppColors.white,
+            color: selected ? const Color(0xFF2563EB) : AppColors.white,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected
-                  ? const Color(0xFF2563EB)
-                  : AppColors.borderGray,
+              color: selected ? const Color(0xFF2563EB) : AppColors.borderGray,
             ),
           ),
           child: Text(
             filter,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: selected
-                  ? Colors.white
-                  : AppColors.mutedText,
+              color: selected ? Colors.white : AppColors.mutedText,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -171,6 +199,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
     );
   }
 
+  // Empty document state.
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
@@ -209,8 +238,6 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-
-          // Upload button matching web application
           FilledButton.icon(
             onPressed: _openChooseFile,
             icon: const Icon(Icons.add),
@@ -251,7 +278,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // TaxMate Logo matching other application pages
+              // TaxMate Logo.
               RichText(
                 text: const TextSpan(
                   children: [
@@ -300,6 +327,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
 
               const SizedBox(height: 24),
 
+              // Total documents card.
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -328,7 +356,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${widget.documents.length}',
+                            '${_documents.length}',
                             style: const TextStyle(
                               color: AppColors.primaryBlue,
                               fontSize: 23,
@@ -379,7 +407,48 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
 
               const SizedBox(height: 18),
 
-              if (filteredDocuments.isEmpty)
+              // Loading, error, empty, or document list.
+              if (_isLoading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else if (_errorMessage != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderGray),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 36,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.mutedText,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: _loadDocuments,
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                )
+              else if (filteredDocuments.isEmpty)
                 _buildEmptyState()
               else
                 ...filteredDocuments.map(
@@ -390,8 +459,16 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
                       onViewDetails: () {
                         _showDocumentDetails(doc);
                       },
-                      onDelete: () {
-                        widget.onDocumentDeleted(doc);
+                      onDelete: () async {
+                        final deleted = await widget.onDocumentDeleted(doc);
+
+                        if (deleted && mounted) {
+                          setState(() {
+                            _documents.removeWhere(
+                              (item) => item.documentId == doc.documentId,
+                            );
+                          });
+                        }
                       },
                     ),
                   ),
@@ -399,7 +476,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
 
               const SizedBox(height: 18),
 
-              // Main Upload Document Button
+              // Main Upload Document Button.
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,9 +27,7 @@ void showSupportSheet(BuildContext context) {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 12),
-
             const Text(
               'Contact the TaxMate support team if you need '
               'assistance with your account.',
@@ -40,9 +37,7 @@ void showSupportSheet(BuildContext context) {
                 height: 1.5,
               ),
             ),
-
             const SizedBox(height: 20),
-
             const Text(
               'Contact Number',
               style: TextStyle(
@@ -51,9 +46,7 @@ void showSupportSheet(BuildContext context) {
                 fontWeight: FontWeight.w500,
               ),
             ),
-
             const SizedBox(height: 8),
-
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () async {
@@ -108,9 +101,7 @@ void showSupportSheet(BuildContext context) {
                 ),
               ),
             ),
-
             const SizedBox(height: 20),
-
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
@@ -118,7 +109,6 @@ void showSupportSheet(BuildContext context) {
                 child: const Text('Close'),
               ),
             ),
-
             const SizedBox(height: 10),
           ],
         ),

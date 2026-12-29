@@ -1,4 +1,3 @@
-
 import 'dart:typed_data';
 
 class UserProfile {
@@ -28,11 +27,8 @@ class UserProfile {
   }
 
   String get initials {
-    final parts = fullName
-        .trim()
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .toList();
+    final parts =
+        fullName.trim().split(' ').where((p) => p.isNotEmpty).toList();
 
     if (parts.isEmpty) return 'U';
     if (parts.length == 1) {

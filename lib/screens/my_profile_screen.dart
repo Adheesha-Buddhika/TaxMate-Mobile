@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -95,7 +94,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-
                 ListTile(
                   leading: const Icon(
                     Icons.photo_library_outlined,
@@ -104,7 +102,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   title: const Text('Choose from Gallery'),
                   onTap: () => Navigator.pop(context, 'gallery'),
                 ),
-
                 if (hasPhoto)
                   ListTile(
                     leading: const Icon(
@@ -117,7 +114,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     ),
                     onTap: () => Navigator.pop(context, 'remove'),
                   ),
-
                 ListTile(
                   leading: const Icon(Icons.close),
                   title: const Text('Cancel'),
@@ -257,12 +253,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     CircleAvatar(
                       radius: 36,
                       backgroundColor: AppColors.badgeBlueBg,
-                      backgroundImage:
-                          profile.profileImageBytes != null
-                              ? MemoryImage(
-                                  profile.profileImageBytes!,
-                                )
-                              : null,
+                      backgroundImage: profile.profileImageBytes != null
+                          ? MemoryImage(
+                              profile.profileImageBytes!,
+                            )
+                          : null,
                       child: profile.profileImageBytes == null
                           ? Text(
                               profile.initials,
@@ -274,7 +269,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                             )
                           : null,
                     ),
-
                     Positioned(
                       bottom: 0,
                       right: 0,
@@ -299,9 +293,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(width: 16),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,9 +306,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-
                     const SizedBox(height: 3),
-
                     const Text(
                       'Taxpayer account',
                       style: TextStyle(
@@ -324,9 +314,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                         fontSize: 13.5,
                       ),
                     ),
-
                     const SizedBox(height: 7),
-
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -409,9 +397,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
 
           _ProfileDetail(
             label: 'TIN Number',
-            value: profile.tin.isEmpty
-                ? 'Not added'
-                : profile.tin,
+            value: profile.tin.isEmpty ? 'Not added' : profile.tin,
             icon: Icons.receipt_long_outlined,
             isPlaceholder: profile.tin.isEmpty,
           ),
@@ -538,9 +524,7 @@ class _ProfileDetail extends StatelessWidget {
               size: 20,
             ),
           ),
-
           const SizedBox(width: 14),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,9 +537,7 @@ class _ProfileDetail extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   value.isEmpty ? 'Not added' : value,
                   style: TextStyle(
@@ -569,7 +551,6 @@ class _ProfileDetail extends StatelessWidget {
               ],
             ),
           ),
-
           if (trailing != null) ...[
             const SizedBox(width: 8),
             trailing!,

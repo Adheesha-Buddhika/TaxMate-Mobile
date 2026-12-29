@@ -8,6 +8,10 @@ class TaxDocument {
   final DocFileType fileType;
   final String? filePath;
 
+  // Backend document information
+  final String? documentId;
+  final String? taxPeriodId;
+
   const TaxDocument({
     required this.fileName,
     required this.category,
@@ -15,5 +19,7 @@ class TaxDocument {
     this.fileSize = '1.2 MB',
     required this.fileType,
     this.filePath,
+    this.documentId,
+    this.taxPeriodId,
   });
 }

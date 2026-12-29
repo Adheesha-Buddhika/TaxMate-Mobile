@@ -1,8 +1,7 @@
-
 import 'package:flutter/material.dart';
-import 'package:open_filex/open_filex.dart';
 
 import '../models/tax_document.dart';
+import '../screens/document_viewer_screen.dart';
 import '../theme/app_theme.dart';
 
 class DocumentTile extends StatelessWidget {
@@ -17,31 +16,16 @@ class DocumentTile extends StatelessWidget {
     this.onDelete,
   });
 
-  // Open the selected document
-  Future<void> _viewDocument(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final path = doc.filePath;
-
-    if (path == null || path.isEmpty) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No file attached to this document'),
+  // Open the selected document inside the app.
+  void _viewDocument(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DocumentViewerScreen(
+          document: doc,
         ),
-      );
-      return;
-    }
-
-    final result = await OpenFilex.open(path);
-
-    if (result.type != ResultType.done) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not open file: ${result.message}',
-          ),
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -68,17 +52,13 @@ class DocumentTile extends StatelessWidget {
             height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: isPdf
-                  ? AppColors.badgeBlueBg
-                  : AppColors.badgeGreenBg,
+              color: isPdf ? AppColors.badgeBlueBg : AppColors.badgeGreenBg,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               isPdf ? 'PDF' : 'IMG',
               style: TextStyle(
-                color: isPdf
-                    ? AppColors.primaryBlue
-                    : AppColors.badgeGreenText,
+                color: isPdf ? AppColors.primaryBlue : AppColors.badgeGreenText,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
               ),
@@ -161,7 +141,6 @@ class DocumentTile extends StatelessWidget {
                   ],
                 ),
               ),
-
               const PopupMenuItem<String>(
                 value: 'details',
                 child: Row(
@@ -176,9 +155,7 @@ class DocumentTile extends StatelessWidget {
                   ],
                 ),
               ),
-
               const PopupMenuDivider(),
-
               const PopupMenuItem<String>(
                 value: 'delete',
                 child: Row(

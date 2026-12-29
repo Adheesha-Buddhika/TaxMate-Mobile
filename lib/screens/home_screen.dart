@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/tax_document.dart';
 import '../models/user_profile.dart';
+import '../services/document_service.dart';
 import '../theme/app_theme.dart';
 
 import '../widgets/document_tile.dart' as document_widgets;
@@ -22,6 +22,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedNavIndex = 0;
 
+  bool _isLoadingDocuments = false;
+  String? _documentsError;
+
   UserProfile _profile = const UserProfile(
     fullName: 'Kamal Gunasekara',
     nicNumber: '199812345678',
@@ -31,39 +34,67 @@ class _HomeScreenState extends State<HomeScreen> {
     address: 'No. 24, Main Street, Colombo',
   );
 
-  final List<TaxDocument> _documents = [
-    const TaxDocument(
-      fileName: 'Salary_Summary.pdf',
-      category: 'Employment',
-      taxYear: '2025/2026',
-      fileSize: '1.2 MB',
-      fileType: DocFileType.pdf,
-    ),
-    const TaxDocument(
-      fileName: 'Rental_Receipt.jpg',
-      category: 'Rental income',
-      taxYear: '2025/2026',
-      fileSize: '840 KB',
-      fileType: DocFileType.img,
-    ),
-  ];
+  final List<TaxDocument> _documents = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDocuments();
+  }
+
+  // Load uploaded documents from the backend.
+  Future<void> _loadDocuments() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingDocuments = true;
+      _documentsError = null;
+    });
+
+    try {
+      final documents = await DocumentService.getDocuments();
+
+      if (!mounted) return;
+
+      setState(() {
+        _documents
+          ..clear()
+          ..addAll(documents);
+        _isLoadingDocuments = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _documentsError = e.toString();
+        _isLoadingDocuments = false;
+      });
+    }
+  }
 
   void _addDocument(TaxDocument doc) {
+    if (!mounted) return;
+
     setState(() {
+      _documents.removeWhere(
+        (item) => item.documentId == doc.documentId,
+      );
+
       _documents.insert(0, doc);
+      _documentsError = null;
     });
   }
 
-  // Show confirmation before deleting a document.
-  Future<void> _deleteDocument(TaxDocument doc) async {
+  // Show confirmation before permanently deleting a document.
+  Future<bool> _deleteDocument(TaxDocument doc) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Delete Document?'),
           content: Text(
-            'Are you sure you want to delete "${doc.fileName}"? '
-            'This action cannot be undone.',
+            'Are you sure you want to permanently delete '
+            '"${doc.fileName}"? This action cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -86,26 +117,46 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted) return false;
 
-    setState(() {
-      _documents.remove(doc);
-    });
+    try {
+      final documentId = doc.documentId;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${doc.fileName} deleted'),
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            setState(() {
-              _documents.insert(0, doc);
-            });
-          },
+      if (documentId == null || documentId.isEmpty) {
+        throw Exception('Document ID is missing.');
+      }
+
+      // Delete the actual document from the backend.
+      await DocumentService.deleteDocument(documentId);
+
+      if (!mounted) return false;
+
+      setState(() {
+        _documents.removeWhere(
+          (item) => item.documentId == documentId,
+        );
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${doc.fileName} deleted successfully'),
+          duration: const Duration(seconds: 3),
         ),
-      ),
-    );
+      );
+
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not delete document: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+
+      return false;
+    }
   }
 
   Future<void> _openChooseDocumentFlow() async {
@@ -121,10 +172,20 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (result != null && mounted) {
-      final doc = result['document'] as TaxDocument;
       final destTab = result['destinationTab'] as int;
+      final uploadedDocument = result['document'];
 
-      _addDocument(doc);
+      if (uploadedDocument is TaxDocument) {
+        setState(() {
+          _documents.removeWhere(
+            (item) => item.documentId == uploadedDocument.documentId,
+          );
+
+          _documents.insert(0, uploadedDocument);
+          _documentsError = null;
+          _isLoadingDocuments = false;
+        });
+      }
 
       if (destTab >= 0 && destTab < 3) {
         setState(() {
@@ -235,11 +296,114 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           for (int i = 0; i < summaryItems.length; i++) ...[
             _SummaryCard(item: summaryItems[i]),
-            if (i < summaryItems.length - 1)
-              const SizedBox(width: 12),
+            if (i < summaryItems.length - 1) const SizedBox(width: 12),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildRecentDocuments() {
+    if (_isLoadingDocuments && _documents.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (_documentsError != null && _documents.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderGray),
+        ),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 36,
+              color: AppColors.mutedText,
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Unable to load documents',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.darkText,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: _loadDocuments,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_documents.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColors.borderGray,
+          ),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 38,
+              color: AppColors.mutedText,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'No documents yet',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.darkText,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Upload your tax documents to get started.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                color: AppColors.mutedText,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        if (_isLoadingDocuments) const LinearProgressIndicator(),
+        ..._documents.take(3).map(
+              (doc) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: document_widgets.DocumentTile(
+                  doc: doc,
+                  onViewDetails: () => _showDocumentDetails(doc),
+                  onDelete: () => _deleteDocument(doc),
+                ),
+              ),
+            ),
+      ],
     );
   }
 
@@ -252,7 +416,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // TaxMate logo matching web application
+          // TaxMate logo matching web application.
           RichText(
             text: const TextSpan(
               children: [
@@ -329,60 +493,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 12),
 
-          if (_documents.isEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.borderGray,
-                ),
-              ),
-              child: const Column(
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 38,
-                    color: AppColors.mutedText,
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    'No documents yet',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.darkText,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Upload your tax documents to get started.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.mutedText,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            ..._documents.map(
-              (doc) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: document_widgets.DocumentTile(
-                  doc: doc,
-                  onViewDetails: () => _showDocumentDetails(doc),
-                  onDelete: () => _deleteDocument(doc),
-                ),
-              ),
-            ),
+          _buildRecentDocuments(),
 
           const SizedBox(height: 12),
 
-          // Upload document button matching web application
+          // Upload document button matching web application.
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -500,7 +615,6 @@ class _SummaryCard extends StatelessWidget {
         vertical: 16,
       ),
       decoration: BoxDecoration(
-        // Very light blue background like web dashboard cards
         color: const Color(0xFFEFF6FF),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(

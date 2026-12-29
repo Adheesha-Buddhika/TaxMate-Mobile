@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../models/tax_document.dart';
 import '../theme/app_theme.dart';
 
@@ -13,8 +13,7 @@ class UploadCompleteScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final typeLabel =
-        document.fileType == DocFileType.pdf ? 'PDF' : 'IMG';
+    final typeLabel = document.fileType == DocFileType.pdf ? 'PDF' : 'IMG';
 
     return Scaffold(
       body: SafeArea(
@@ -124,7 +123,7 @@ class UploadCompleteScreen extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // Summary card
+              // Uploaded document summary
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -146,11 +145,25 @@ class UploadCompleteScreen extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       '$typeLabel • Assessment year ${document.taxYear}',
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      document.category,
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      document.fileSize,
                       style: const TextStyle(
                         color: AppColors.mutedText,
                         fontSize: 13,
@@ -166,8 +179,7 @@ class UploadCompleteScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () =>
-                      Navigator.pop(context, 'documents'),
+                  onPressed: () => Navigator.pop(context, 'documents'),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF2563EB),
                     foregroundColor: Colors.white,
@@ -194,8 +206,7 @@ class UploadCompleteScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () =>
-                      Navigator.pop(context, 'dashboard'),
+                  onPressed: () => Navigator.pop(context, 'dashboard'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF2563EB),
                     backgroundColor: Colors.white,
@@ -216,16 +227,6 @@ class UploadCompleteScreen extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              const Text(
-                'Demo confirmation only — no real file is transferred.',
-                style: TextStyle(
-                  color: AppColors.mutedText,
-                  fontSize: 12,
                 ),
               ),
             ],

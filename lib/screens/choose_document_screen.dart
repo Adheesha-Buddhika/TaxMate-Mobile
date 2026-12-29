@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../models/tax_document.dart';
+import '../services/document_service.dart';
 import '../theme/app_theme.dart';
 
 import 'upload_complete_screen.dart';
@@ -22,40 +22,119 @@ class ChooseDocumentScreen extends StatefulWidget {
   });
 
   @override
-  State<ChooseDocumentScreen> createState() =>
-      _ChooseDocumentScreenState();
+  State<ChooseDocumentScreen> createState() => _ChooseDocumentScreenState();
 }
 
-class _ChooseDocumentScreenState
-    extends State<ChooseDocumentScreen> {
+class _ChooseDocumentScreenState extends State<ChooseDocumentScreen> {
   PlatformFile? _selectedFile;
   String _selectedFileSize = '';
+
   bool _isPicking = false;
+  bool _isUploading = false;
+  bool _isLoadingTaxPeriods = false;
 
   static const int _maxFileSize = 5 * 1024 * 1024;
 
   late String _selectedCategory;
   late String _selectedTaxYear;
 
+  String? _taxPeriodError;
+
+  List<Map<String, dynamic>> _taxPeriods = [];
+
   final List<String> _documentCategories = [
-    'Employment',
-    'Rental income',
-    'Business income',
+    'Income proof',
+    'Deduction proof',
+    'Financial record',
+    'Identity document',
     'Other',
   ];
 
-  final List<String> _taxYears = [
+  final List<String> _fallbackTaxYears = [
     '2024/2025',
     '2025/2026',
     '2026/2027',
   ];
 
+  List<String> get _availableTaxYears {
+    if (_taxPeriods.isNotEmpty) {
+      return _taxPeriods
+          .map((period) => period['period_name'].toString())
+          .toList();
+    }
+
+    if (widget.pickOnlyMode) {
+      return _fallbackTaxYears;
+    }
+
+    return [];
+  }
+
   @override
   void initState() {
     super.initState();
 
-    _selectedCategory = widget.defaultCategory;
+    _selectedCategory = _mapDefaultCategory(widget.defaultCategory);
     _selectedTaxYear = widget.defaultTaxYear;
+
+    _loadTaxPeriods();
+  }
+
+  String _mapDefaultCategory(String category) {
+    if (_documentCategories.contains(category)) {
+      return category;
+    }
+
+    if (category == 'Other') {
+      return 'Other';
+    }
+
+    return 'Income proof';
+  }
+
+  Future<void> _loadTaxPeriods() async {
+    if (widget.pickOnlyMode) {
+      return;
+    }
+
+    setState(() {
+      _isLoadingTaxPeriods = true;
+      _taxPeriodError = null;
+    });
+
+    try {
+      final periods = await DocumentService.getTaxPeriods();
+
+      if (!mounted) return;
+
+      setState(() {
+        _taxPeriods = periods;
+
+        if (periods.isNotEmpty) {
+          final availableYears = periods
+              .map((period) => period['period_name'].toString())
+              .toList();
+
+          if (!availableYears.contains(_selectedTaxYear)) {
+            _selectedTaxYear = availableYears.first;
+          }
+        } else {
+          _taxPeriodError = 'No active tax periods are available.';
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _taxPeriodError = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingTaxPeriods = false;
+        });
+      }
+    }
   }
 
   Future<void> _pickDocument() async {
@@ -72,17 +151,6 @@ class _ChooseDocumentScreenState
       if (!mounted) return;
 
       if (file != null) {
-        if (file.path == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Could not access the selected file.',
-              ),
-            ),
-          );
-          return;
-        }
-
         final bytes = await file.length();
 
         if (!mounted) return;
@@ -90,9 +158,7 @@ class _ChooseDocumentScreenState
         if (bytes == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
-                'Could not determine the file size.',
-              ),
+              content: Text('Could not determine the file size.'),
             ),
           );
           return;
@@ -145,12 +211,10 @@ class _ChooseDocumentScreenState
   Future<void> _handleContinue() async {
     final file = _selectedFile;
 
-    if (file == null || file.path == null) {
+    if (file == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Please select a document first.',
-          ),
+          content: Text('Please select a document first.'),
         ),
       );
       return;
@@ -158,40 +222,103 @@ class _ChooseDocumentScreenState
 
     final extension = file.extension?.toLowerCase();
 
-    final doc = TaxDocument(
-      fileName: file.name,
-      category: _selectedCategory,
-      taxYear: _selectedTaxYear,
-      filePath: file.path,
-      fileSize: _selectedFileSize,
-      fileType: extension == 'pdf'
-          ? DocFileType.pdf
-          : DocFileType.img,
-    );
+    final fileType = extension == 'pdf' ? DocFileType.pdf : DocFileType.img;
 
+    // My Documents selection mode:
+    // Return the selected document without uploading it.
     if (widget.pickOnlyMode) {
+      final doc = TaxDocument(
+        fileName: file.name,
+        category: _selectedCategory,
+        taxYear: _selectedTaxYear,
+        filePath: file.path,
+        fileSize: _selectedFileSize,
+        fileType: fileType,
+      );
+
       Navigator.pop(context, {
         'document': doc,
         'destinationTab': widget.returnDestinationTab,
       });
+
       return;
     }
 
-    final action = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => UploadCompleteScreen(document: doc),
-      ),
+    // Find the backend tax period ID for the selected year.
+    final selectedPeriod = _taxPeriods.firstWhere(
+      (period) => period['period_name'].toString() == _selectedTaxYear,
+      orElse: () => <String, dynamic>{},
     );
 
-    if (!mounted) return;
+    final taxPeriodId = selectedPeriod['tax_period_id']?.toString();
 
-    Navigator.pop(context, {
-      'document': doc,
-      'destinationTab': action == 'dashboard'
-          ? 0
-          : widget.returnDestinationTab,
+    if (taxPeriodId == null || taxPeriodId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'A valid tax period is not available. Please try again.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isUploading = true;
     });
+
+    try {
+      // Read file bytes. This also works when file.path is null in Chrome.
+      final fileBytes = await file.readAsBytes();
+
+      if (!mounted) return;
+
+      // Upload the document to the backend.
+      final uploadedDocument = await DocumentService.uploadDocument(
+        fileBytes: fileBytes,
+        fileName: file.name,
+        category: _selectedCategory,
+        taxPeriodId: taxPeriodId,
+        taxYear: _selectedTaxYear,
+        fileSize: _selectedFileSize,
+        fileType: fileType,
+      );
+
+      if (!mounted) return;
+
+      // Show the success screen only after a successful backend response.
+      final action = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => UploadCompleteScreen(
+            document: uploadedDocument,
+          ),
+        ),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, {
+        'document': uploadedDocument,
+        'destinationTab':
+            action == 'dashboard' ? 0 : widget.returnDestinationTab,
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Upload failed: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploading = false;
+        });
+      }
+    }
   }
 
   InputDecoration _dropdownDecoration(String label) {
@@ -233,6 +360,7 @@ class _ChooseDocumentScreenState
   Widget build(BuildContext context) {
     final file = _selectedFile;
     final isPdf = file?.extension?.toLowerCase() == 'pdf';
+    final availableYears = _availableTaxYears;
 
     return Scaffold(
       body: SafeArea(
@@ -305,6 +433,7 @@ class _ChooseDocumentScreenState
               const SizedBox(height: 10),
 
               DropdownButtonFormField<String>(
+                key: ValueKey(_selectedCategory),
                 initialValue: _selectedCategory,
                 decoration: _dropdownDecoration(
                   'Select document type',
@@ -338,29 +467,72 @@ class _ChooseDocumentScreenState
               const SizedBox(height: 10),
 
               DropdownButtonFormField<String>(
-                initialValue: _selectedTaxYear,
+                key: ValueKey(_selectedTaxYear),
+                initialValue: availableYears.contains(_selectedTaxYear)
+                    ? _selectedTaxYear
+                    : null,
                 decoration: _dropdownDecoration(
                   'Select tax year',
                 ),
-                items: _taxYears.map((year) {
+                items: availableYears.map((year) {
                   return DropdownMenuItem<String>(
                     value: year,
                     child: Text(year),
                   );
                 }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedTaxYear = value;
-                    });
-                  }
-                },
+                onChanged: availableYears.isEmpty
+                    ? null
+                    : (value) {
+                        if (value != null) {
+                          setState(() {
+                            _selectedTaxYear = value;
+                          });
+                        }
+                      },
               ),
+
+              if (_isLoadingTaxPeriods) ...[
+                const SizedBox(height: 8),
+                const Row(
+                  children: [
+                    SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Loading tax years...',
+                      style: TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              if (_taxPeriodError != null && !widget.pickOnlyMode) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _taxPeriodError!,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 12,
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isLoadingTaxPeriods ? null : _loadTaxPeriods,
+                  child: const Text('Retry'),
+                ),
+              ],
 
               const SizedBox(height: 26),
 
               InkWell(
-                onTap: _isPicking ? null : _pickDocument,
+                onTap: _isPicking || _isUploading ? null : _pickDocument,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
                   width: double.infinity,
@@ -388,22 +560,16 @@ class _ChooseDocumentScreenState
                           color: AppColors.primaryBlue,
                           size: 32,
                         ),
-
                       const SizedBox(height: 10),
-
                       Text(
-                        _isPicking
-                            ? 'Opening files...'
-                            : 'Select a file',
+                        _isPicking ? 'Opening files...' : 'Select a file',
                         style: const TextStyle(
                           color: AppColors.primaryBlue,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-
                       const SizedBox(height: 4),
-
                       const Text(
                         'PDF, JPG or PNG',
                         style: TextStyle(
@@ -411,9 +577,7 @@ class _ChooseDocumentScreenState
                           fontSize: 12.5,
                         ),
                       ),
-
                       const SizedBox(height: 4),
-
                       const Text(
                         'Maximum file size: 5 MB',
                         style: TextStyle(
@@ -483,9 +647,7 @@ class _ChooseDocumentScreenState
                         ),
                       ),
                     ),
-
                     const SizedBox(width: 12),
-
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,9 +662,7 @@ class _ChooseDocumentScreenState
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-
                           const SizedBox(height: 3),
-
                           Text(
                             file == null
                                 ? 'Choose a document to continue'
@@ -515,16 +675,17 @@ class _ChooseDocumentScreenState
                         ],
                       ),
                     ),
-
                     if (file != null)
                       IconButton(
                         tooltip: 'Remove selected file',
-                        onPressed: () {
-                          setState(() {
-                            _selectedFile = null;
-                            _selectedFileSize = '';
-                          });
-                        },
+                        onPressed: _isUploading
+                            ? null
+                            : () {
+                                setState(() {
+                                  _selectedFile = null;
+                                  _selectedFileSize = '';
+                                });
+                              },
                         icon: const Icon(
                           Icons.close,
                           color: AppColors.mutedText,
@@ -536,11 +697,15 @@ class _ChooseDocumentScreenState
 
               const SizedBox(height: 28),
 
-              // Continue button - web app style
+              // Continue button
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: file == null || _isPicking
+                  onPressed: file == null ||
+                          _isPicking ||
+                          _isUploading ||
+                          (!widget.pickOnlyMode &&
+                              (availableYears.isEmpty || _isLoadingTaxPeriods))
                       ? null
                       : _handleContinue,
                   style: FilledButton.styleFrom(
@@ -556,23 +721,45 @@ class _ChooseDocumentScreenState
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text(
-                    'Continue',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  child: _isUploading
+                      ? const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Text(
+                              'Uploading...',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        )
+                      : const Text(
+                          'Continue',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                 ),
               ),
 
               const SizedBox(height: 12),
 
-              // Cancel button - web app secondary style
+              // Cancel button
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: _isUploading ? null : () => Navigator.pop(context),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF2563EB),
                     backgroundColor: Colors.white,
